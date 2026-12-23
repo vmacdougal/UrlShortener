@@ -33,7 +33,6 @@ func TestShorten(t *testing.T) {
 	assert.Equal(t, 15, len(short3))
 	assert.Equal(t, short[:11], short3[:11])
 	assert.NoError(t, err)
-
 }
 
 func createDB(t *testing.T) string {

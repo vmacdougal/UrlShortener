@@ -1,3 +1,3 @@
-package project
+package main
 
-//go:generate go tool ogen --target petstore --clean petstore.yml
+//go:generate go tool ogen --target shortener --clean shortener.yml

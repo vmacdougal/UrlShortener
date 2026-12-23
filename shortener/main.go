@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
+	"net/http"
 	"os"
 	"strconv"
 	"time"
@@ -16,21 +17,24 @@ import (
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 	_ "github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
+
+   api "shorten/api/shortener"
+   "shorten/pkg/service"
 )
 
 var (
-	base62       []string  //array of base62 characters
-	datacenterID int       // datacenter id
-	machineID    int       // machine id within the data center
-	currentTime  time.Time // the current time. Notice whether it changed to know whether to bump the sequence number
-	sequenceNum  int64     // sequence number within the current millisecond
-	dbURL        string // url to connect to the database
-	redisURL     string // url to connect to Redis
-	log *slog.Logger // logger
+	base62       []string     //array of base62 characters
+	datacenterID int          // datacenter id
+	machineID    int          // machine id within the data center
+	currentTime  time.Time    // the current time. Notice whether it changed to know whether to bump the sequence number
+	sequenceNum  int64        // sequence number within the current millisecond
+	dbURL        string       // url to connect to the database
+	redisURL     string       // url to connect to Redis
+	log          *slog.Logger // logger
 )
 
 func main() {
-	log := slog.Default()
+	log = slog.Default()
 	dbURL = "postgres://postgres:postgres@localhost:5432/urlshortener?sslmode=disable"
 	redisURL = "localhost:6380"
 	initBase62()
@@ -39,13 +43,31 @@ func main() {
 	machineID = rand.IntN(32)
 	sequenceNum = 0
 	currentTime = time.Now()
-	url, err := shorten("https://www.utexas.edu/engineering/do/nerd/shit")
-	log.Info("", "shortened url", url)
-	log.Info("", "err", err)
+
+	// Create service instance.
+	shortenService, err := service.NewShortenService(datacenterID, machineID, dbURL, redisURL, log)
+	if err != nil {
+		log.Error("Could not create the shortener service", err)
+		return
+	}
+	service := &api.ApiService{
+		Pets: map[int64]api.Pet{},
+		DbURL: dbURL,
+		RedisURL: redisURL,
+		ShortenService: shortenService,
+	}
+	// Create generated server.
+	srv, err := api.NewServer(service)
+	if err != nil {
+		log.Error(err.Error())
+	}
+	if err := http.ListenAndServe(":8080", srv); err != nil {
+		log.Error(err.Error())
+	}
 }
 
 func initBase62() {
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		base62 = append(base62, strconv.Itoa(i))
 	}
 	for r := 'a'; r <= 'z'; r++ {
