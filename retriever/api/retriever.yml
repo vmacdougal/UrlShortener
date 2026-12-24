@@ -1,0 +1,58 @@
+openapi: 3.0.3
+servers:
+  - url: /v3
+info:
+  version: 1.0.0
+  title: Url Retriever schema
+tags:
+  - name: retrieve
+    description: API for URL Retriever
+paths:
+  /api/v1/health:
+    get:
+      description: Determine health of the Service
+      operationId: healthCheck
+      responses: 
+        '200': 
+          description: Service is healthy
+        '500':
+          description: Service is unhealthy
+  '/api/v1/original':
+    get:
+      tags:
+        - shorten
+      summary: Find the original URL from the shortened one
+      description: Returns the orignal URL
+      operationId: getOriginalURL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/URL'
+      responses:
+        '200':
+          description: found the URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/URL'
+            
+components:
+  schemas:
+    URL:
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          example: https://google.com
+      type: object
+  requestBodies:
+    URL:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/URL'
+      description: short URL in request for the original URL
+      

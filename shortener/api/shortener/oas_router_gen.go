@@ -11,10 +11,7 @@ import (
 )
 
 var (
-	rn1AllowedHeaders = map[string]string{
-		"GET": "Content-Type",
-	}
-	rn4AllowedHeaders = map[string]string{
+	rn3AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
 	}
 )
@@ -94,31 +91,6 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 
-			case 'o': // Prefix: "original"
-
-				if l := len("original"); len(elem) >= l && elem[0:l] == "original" {
-					elem = elem[l:]
-				} else {
-					break
-				}
-
-				if len(elem) == 0 {
-					// Leaf node.
-					switch r.Method {
-					case "GET":
-						s.handleGetOriginalURLRequest([0]string{}, elemIsEscaped, w, r)
-					default:
-						s.notAllowed(w, r, notAllowedParams{
-							allowedMethods: "GET",
-							allowedHeaders: rn1AllowedHeaders,
-							acceptPost:     "",
-							acceptPatch:    "",
-						})
-					}
-
-					return
-				}
-
 			case 's': // Prefix: "shorten"
 
 				if l := len("shorten"); len(elem) >= l && elem[0:l] == "shorten" {
@@ -135,7 +107,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					default:
 						s.notAllowed(w, r, notAllowedParams{
 							allowedMethods: "POST",
-							allowedHeaders: rn4AllowedHeaders,
+							allowedHeaders: rn3AllowedHeaders,
 							acceptPost:     "application/json",
 							acceptPatch:    "",
 						})
@@ -261,31 +233,6 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						r.operationID = "healthCheck"
 						r.operationGroup = ""
 						r.pathPattern = "/api/v1/health"
-						r.args = args
-						r.count = 0
-						return r, true
-					default:
-						return
-					}
-				}
-
-			case 'o': // Prefix: "original"
-
-				if l := len("original"); len(elem) >= l && elem[0:l] == "original" {
-					elem = elem[l:]
-				} else {
-					break
-				}
-
-				if len(elem) == 0 {
-					// Leaf node.
-					switch method {
-					case "GET":
-						r.name = GetOriginalURLOperation
-						r.summary = "Find the original URL from the shortened one"
-						r.operationID = "getOriginalURL"
-						r.operationGroup = ""
-						r.pathPattern = "/api/v1/original"
 						r.args = args
 						r.count = 0
 						return r, true

@@ -13,15 +13,6 @@ type UnimplementedHandler struct{}
 
 var _ Handler = UnimplementedHandler{}
 
-// GetOriginalURL implements getOriginalURL operation.
-//
-// Returns the orignal URL.
-//
-// GET /api/v1/original
-func (UnimplementedHandler) GetOriginalURL(ctx context.Context, req *URL) (r *URL, _ error) {
-	return r, ht.ErrNotImplemented
-}
-
 // HealthCheck implements healthCheck operation.
 //
 // Determine health of the Service.

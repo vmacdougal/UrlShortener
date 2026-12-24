@@ -76,41 +76,6 @@ func (s *ShortenService) Shorten(url string) (string, error) {
 	s.saveToDB(url, shortened)
 	return shortened, nil
 }
-
-//get the original url if we have it
-func (s *ShortenService) GetOriginalURL(url string) (string, error) {
-	ctx := context.Background()
-	//first check the redis cache
-	rdb := redis.NewClient(&redis.Options{
-		Addr:     s.redisURL,
-		Password: "", // no password
-		DB:       0,  // use default DB
-		Protocol: 2,
-	})
-	val, err := rdb.Get(ctx, "short:" + url).Result()
-	if err != nil && err != redis.Nil {
-		return "", err
-	}
-	if val != "" {
-		return val, nil
-	}
-	//now check the db
-	db, err := sql.Open("postgres", s.dbURL)
-	if err != nil {
-		return "", errors.New("Could not connect to the database")
-	}
-	result := db.QueryRowContext(ctx, "SELECT url FROM url_mappings WHERE shorturl = $1", url)
-	var original string
-	if err = result.Scan(&original); err != nil {
-		return "", errors.New("Short url " + url + " is unknown")
-	}
-	//if it's there, insert it into the cache in both directions
-	rdb.Set(ctx, "original:" + original, url, time.Hour)
-	rdb.Set(ctx, "short:" + url, original, time.Hour)
-	return original, nil
-	
-}
-
 // check whether this url has already been shortened
 func (s *ShortenService) alreadyExists(url string) (string, error) {
 	ctx := context.Background()

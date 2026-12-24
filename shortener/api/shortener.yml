@@ -41,28 +41,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/URL'
-  '/api/v1/original':
-    get:
-      tags:
-        - shorten
-      summary: Find the original URL from the shortened one
-      description: Returns the orignal URL
-      operationId: getOriginalURL
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/URL'
-      responses:
-        '200':
-          description: found the URL
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/URL'
-            
+              $ref: '#/components/schemas/URL'            
 components:
   schemas:
     URL:

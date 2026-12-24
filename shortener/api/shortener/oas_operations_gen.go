@@ -6,7 +6,6 @@ package api
 type OperationName = string
 
 const (
-	GetOriginalURLOperation OperationName = "GetOriginalURL"
-	HealthCheckOperation    OperationName = "HealthCheck"
-	ShortenURLOperation     OperationName = "ShortenURL"
+	HealthCheckOperation OperationName = "HealthCheck"
+	ShortenURLOperation  OperationName = "ShortenURL"
 )

@@ -50,10 +50,3 @@ func (s *ApiService) ShortenURL(ctx context.Context, url *URL) (ShortenURLRes, e
 	shortURL.SetName(shortened)
 	return &shortURL, err
 }
-
-func (s *ApiService) GetOriginalURL(ctx context.Context, url *URL) (*URL, error) {
-	original, err := s.ShortenService.GetOriginalURL(url.GetName())
-	originalURL := URL{}
-	originalURL.SetName(original)
-	return &originalURL, err
-}

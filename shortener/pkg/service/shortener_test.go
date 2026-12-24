@@ -43,29 +43,6 @@ func TestShorten(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-func TestShortenAndRetrieve(t *testing.T) {
-	//set up the database and redis cache
-	dbURL := createDB(t)
-	err := initDB(dbURL)
-	assert.NoError(t, err)
-	redisURL := createRedis(t)
-	shortenService, err := NewShortenService(0, 0, dbURL, redisURL, slog.Default())
-	assert.NoError(t, err)
-
-	//shorten a url and retrieve it
-	short, err := shortenService.Shorten("http://test")
-	assert.Equal(t, 15, len(short))
-	assert.NoError(t, err)
-	original, err := shortenService.GetOriginalURL(short)
-	assert.Equal(t, "http://test", original)
-
-	//retrieve a url that wasn't inserted
-	original, err = shortenService.GetOriginalURL("http://blah")
-	assert.Equal(t, "", original)
-	assert.Error(t, err)
-}
-
-
 func createDB(t *testing.T) string {
 	ctx := context.Background()
 
