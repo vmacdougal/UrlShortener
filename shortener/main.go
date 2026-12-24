@@ -31,8 +31,8 @@ var (
 
 func main() {
 	log = slog.Default()
-	dbURL = "postgres://postgres:postgres@localhost:5432/urlshortener?sslmode=disable"
-	redisURL = "localhost:6380"
+	dbURL = "postgres://postgres:postgres@urlshortener-db-1:5432/urlshortener?sslmode=disable"
+	redisURL = "redis:6379"
 	initDB()
 	datacenterID = rand.IntN(32)
 	machineID = rand.IntN(32)
