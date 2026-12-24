@@ -8,12 +8,12 @@ import (
 
 // Handler handles operations described by OpenAPI v3 specification.
 type Handler interface {
-	// GetPetById implements getPetById operation.
+	// GetOriginalURL implements getOriginalURL operation.
 	//
-	// Returns a single pet.
+	// Returns the orignal URL.
 	//
-	// GET /pet/{petId}
-	GetPetById(ctx context.Context, params GetPetByIdParams) (GetPetByIdRes, error)
+	// GET /api/v1/original
+	GetOriginalURL(ctx context.Context, req *URL) (*URL, error)
 	// HealthCheck implements healthCheck operation.
 	//
 	// Determine health of the Service.
@@ -24,7 +24,7 @@ type Handler interface {
 	//
 	// Shorten a URL.
 	//
-	// POST /shorten
+	// POST /api/v1/shorten
 	ShortenURL(ctx context.Context, req *URL) (ShortenURLRes, error)
 }
 

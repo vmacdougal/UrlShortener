@@ -11,7 +11,10 @@ import (
 )
 
 var (
-	rn5AllowedHeaders = map[string]string{
+	rn1AllowedHeaders = map[string]string{
+		"GET": "Content-Type",
+	}
+	rn4AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
 	}
 )
@@ -46,7 +49,6 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
-	args := [1]string{}
 
 	// Static code generated router with unwrapped path search.
 	switch {
@@ -55,9 +57,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 		switch elem[0] {
-		case '/': // Prefix: "/"
+		case '/': // Prefix: "/api/v1/"
 
-			if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+			if l := len("/api/v1/"); len(elem) >= l && elem[0:l] == "/api/v1/" {
 				elem = elem[l:]
 			} else {
 				break
@@ -67,9 +69,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 			switch elem[0] {
-			case 'a': // Prefix: "api/v1/health"
+			case 'h': // Prefix: "health"
 
-				if l := len("api/v1/health"); len(elem) >= l && elem[0:l] == "api/v1/health" {
+				if l := len("health"); len(elem) >= l && elem[0:l] == "health" {
 					elem = elem[l:]
 				} else {
 					break
@@ -92,34 +94,23 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 
-			case 'p': // Prefix: "pet/"
+			case 'o': // Prefix: "original"
 
-				if l := len("pet/"); len(elem) >= l && elem[0:l] == "pet/" {
+				if l := len("original"); len(elem) >= l && elem[0:l] == "original" {
 					elem = elem[l:]
 				} else {
 					break
 				}
 
-				// Param: "petId"
-				// Leaf parameter, slashes are prohibited
-				idx := strings.IndexByte(elem, '/')
-				if idx >= 0 {
-					break
-				}
-				args[0] = elem
-				elem = ""
-
 				if len(elem) == 0 {
 					// Leaf node.
 					switch r.Method {
 					case "GET":
-						s.handleGetPetByIdRequest([1]string{
-							args[0],
-						}, elemIsEscaped, w, r)
+						s.handleGetOriginalURLRequest([0]string{}, elemIsEscaped, w, r)
 					default:
 						s.notAllowed(w, r, notAllowedParams{
 							allowedMethods: "GET",
-							allowedHeaders: nil,
+							allowedHeaders: rn1AllowedHeaders,
 							acceptPost:     "",
 							acceptPatch:    "",
 						})
@@ -144,7 +135,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					default:
 						s.notAllowed(w, r, notAllowedParams{
 							allowedMethods: "POST",
-							allowedHeaders: rn5AllowedHeaders,
+							allowedHeaders: rn4AllowedHeaders,
 							acceptPost:     "application/json",
 							acceptPatch:    "",
 						})
@@ -168,7 +159,7 @@ type Route struct {
 	operationGroup string
 	pathPattern    string
 	count          int
-	args           [1]string
+	args           [0]string
 }
 
 // Name returns ogen operation name.
@@ -241,9 +232,9 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 			break
 		}
 		switch elem[0] {
-		case '/': // Prefix: "/"
+		case '/': // Prefix: "/api/v1/"
 
-			if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+			if l := len("/api/v1/"); len(elem) >= l && elem[0:l] == "/api/v1/" {
 				elem = elem[l:]
 			} else {
 				break
@@ -253,9 +244,9 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 				break
 			}
 			switch elem[0] {
-			case 'a': // Prefix: "api/v1/health"
+			case 'h': // Prefix: "health"
 
-				if l := len("api/v1/health"); len(elem) >= l && elem[0:l] == "api/v1/health" {
+				if l := len("health"); len(elem) >= l && elem[0:l] == "health" {
 					elem = elem[l:]
 				} else {
 					break
@@ -278,34 +269,25 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 					}
 				}
 
-			case 'p': // Prefix: "pet/"
+			case 'o': // Prefix: "original"
 
-				if l := len("pet/"); len(elem) >= l && elem[0:l] == "pet/" {
+				if l := len("original"); len(elem) >= l && elem[0:l] == "original" {
 					elem = elem[l:]
 				} else {
 					break
 				}
 
-				// Param: "petId"
-				// Leaf parameter, slashes are prohibited
-				idx := strings.IndexByte(elem, '/')
-				if idx >= 0 {
-					break
-				}
-				args[0] = elem
-				elem = ""
-
 				if len(elem) == 0 {
 					// Leaf node.
 					switch method {
 					case "GET":
-						r.name = GetPetByIdOperation
-						r.summary = "Find pet by ID"
-						r.operationID = "getPetById"
+						r.name = GetOriginalURLOperation
+						r.summary = "Find the original URL from the shortened one"
+						r.operationID = "getOriginalURL"
 						r.operationGroup = ""
-						r.pathPattern = "/pet/{petId}"
+						r.pathPattern = "/api/v1/original"
 						r.args = args
-						r.count = 1
+						r.count = 0
 						return r, true
 					default:
 						return
@@ -328,7 +310,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						r.summary = "Shorten a URL"
 						r.operationID = "shortenURL"
 						r.operationGroup = ""
-						r.pathPattern = "/shorten"
+						r.pathPattern = "/api/v1/shorten"
 						r.args = args
 						r.count = 0
 						return r, true

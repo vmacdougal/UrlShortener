@@ -33,27 +33,27 @@ func (c *codeRecorder) Unwrap() http.ResponseWriter {
 	return c.ResponseWriter
 }
 
-// handleGetPetByIdRequest handles getPetById operation.
+// handleGetOriginalURLRequest handles getOriginalURL operation.
 //
-// Returns a single pet.
+// Returns the orignal URL.
 //
-// GET /pet/{petId}
-func (s *Server) handleGetPetByIdRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+// GET /api/v1/original
+func (s *Server) handleGetOriginalURLRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
 	// Set the matched route, so that instrumentation like otelhttp can use it
 	// as http.route.
-	r.Pattern = "/pet/{petId}"
+	r.Pattern = "/api/v1/original"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
-		otelogen.OperationID("getPetById"),
+		otelogen.OperationID("getOriginalURL"),
 		semconv.HTTPRequestMethodKey.String("GET"),
-		semconv.HTTPRouteKey.String("/pet/{petId}"),
+		semconv.HTTPRouteKey.String("/api/v1/original"),
 	}
 	// Add attributes from config.
 	otelAttrs = append(otelAttrs, s.cfg.Attributes...)
 
 	// Start a span for this request.
-	ctx, span := s.cfg.Tracer.Start(r.Context(), GetPetByIdOperation,
+	ctx, span := s.cfg.Tracer.Start(r.Context(), GetOriginalURLOperation,
 		trace.WithAttributes(otelAttrs...),
 		serverSpanKind,
 	)
@@ -108,46 +108,46 @@ func (s *Server) handleGetPetByIdRequest(args [1]string, argsEscaped bool, w htt
 		}
 		err          error
 		opErrContext = ogenerrors.OperationContext{
-			Name: GetPetByIdOperation,
-			ID:   "getPetById",
+			Name: GetOriginalURLOperation,
+			ID:   "getOriginalURL",
 		}
 	)
-	params, err := decodeGetPetByIdParams(args, argsEscaped, r)
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeGetOriginalURLRequest(r)
 	if err != nil {
-		err = &ogenerrors.DecodeParamsError{
+		err = &ogenerrors.DecodeRequestError{
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
+		defer recordError("DecodeRequest", err)
 		s.cfg.ErrorHandler(ctx, w, r, err)
 		return
 	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
 
-	var rawBody []byte
-
-	var response GetPetByIdRes
+	var response *URL
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
-			OperationName:    GetPetByIdOperation,
-			OperationSummary: "Find pet by ID",
-			OperationID:      "getPetById",
-			Body:             nil,
+			OperationName:    GetOriginalURLOperation,
+			OperationSummary: "Find the original URL from the shortened one",
+			OperationID:      "getOriginalURL",
+			Body:             request,
 			RawBody:          rawBody,
-			Params: middleware.Parameters{
-				{
-					Name: "petId",
-					In:   "path",
-				}: params.PetId,
-			},
-			ParamsStruct: params,
-			Raw:          r,
+			Params:           middleware.Parameters{},
+			ParamsStruct:     nil,
+			Raw:              r,
 		}
 
 		type (
-			Request  = struct{}
-			Params   = GetPetByIdParams
-			Response = GetPetByIdRes
+			Request  = *URL
+			Params   = struct{}
+			Response = *URL
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -156,14 +156,14 @@ func (s *Server) handleGetPetByIdRequest(args [1]string, argsEscaped bool, w htt
 		](
 			m,
 			mreq,
-			unpackGetPetByIdParams,
+			nil,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.GetPetById(ctx, params)
+				response, err = s.h.GetOriginalURL(ctx, request)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.GetPetById(ctx, params)
+		response, err = s.h.GetOriginalURL(ctx, request)
 	}
 	if err != nil {
 		defer recordError("Internal", err)
@@ -171,7 +171,7 @@ func (s *Server) handleGetPetByIdRequest(args [1]string, argsEscaped bool, w htt
 		return
 	}
 
-	if err := encodeGetPetByIdResponse(response, w, span); err != nil {
+	if err := encodeGetOriginalURLResponse(response, w, span); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -312,17 +312,17 @@ func (s *Server) handleHealthCheckRequest(args [0]string, argsEscaped bool, w ht
 //
 // Shorten a URL.
 //
-// POST /shorten
+// POST /api/v1/shorten
 func (s *Server) handleShortenURLRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
 	// Set the matched route, so that instrumentation like otelhttp can use it
 	// as http.route.
-	r.Pattern = "/shorten"
+	r.Pattern = "/api/v1/shorten"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("shortenURL"),
 		semconv.HTTPRequestMethodKey.String("POST"),
-		semconv.HTTPRouteKey.String("/shorten"),
+		semconv.HTTPRouteKey.String("/api/v1/shorten"),
 	}
 	// Add attributes from config.
 	otelAttrs = append(otelAttrs, s.cfg.Attributes...)

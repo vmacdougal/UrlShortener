@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/go-faster/errors"
-	"github.com/ogen-go/ogen/conv"
 	ht "github.com/ogen-go/ogen/http"
 	"github.com/ogen-go/ogen/otelogen"
 	"github.com/ogen-go/ogen/uri"
@@ -28,12 +27,12 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
-	// GetPetById invokes getPetById operation.
+	// GetOriginalURL invokes getOriginalURL operation.
 	//
-	// Returns a single pet.
+	// Returns the orignal URL.
 	//
-	// GET /pet/{petId}
-	GetPetById(ctx context.Context, params GetPetByIdParams) (GetPetByIdRes, error)
+	// GET /api/v1/original
+	GetOriginalURL(ctx context.Context, request *URL) (*URL, error)
 	// HealthCheck invokes healthCheck operation.
 	//
 	// Determine health of the Service.
@@ -44,7 +43,7 @@ type Invoker interface {
 	//
 	// Shorten a URL.
 	//
-	// POST /shorten
+	// POST /api/v1/shorten
 	ShortenURL(ctx context.Context, request *URL) (ShortenURLRes, error)
 }
 
@@ -87,21 +86,21 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 	return u
 }
 
-// GetPetById invokes getPetById operation.
+// GetOriginalURL invokes getOriginalURL operation.
 //
-// Returns a single pet.
+// Returns the orignal URL.
 //
-// GET /pet/{petId}
-func (c *Client) GetPetById(ctx context.Context, params GetPetByIdParams) (GetPetByIdRes, error) {
-	res, err := c.sendGetPetById(ctx, params)
+// GET /api/v1/original
+func (c *Client) GetOriginalURL(ctx context.Context, request *URL) (*URL, error) {
+	res, err := c.sendGetOriginalURL(ctx, request)
 	return res, err
 }
 
-func (c *Client) sendGetPetById(ctx context.Context, params GetPetByIdParams) (res GetPetByIdRes, err error) {
+func (c *Client) sendGetOriginalURL(ctx context.Context, request *URL) (res *URL, err error) {
 	otelAttrs := []attribute.KeyValue{
-		otelogen.OperationID("getPetById"),
+		otelogen.OperationID("getOriginalURL"),
 		semconv.HTTPRequestMethodKey.String("GET"),
-		semconv.URLTemplateKey.String("/pet/{petId}"),
+		semconv.URLTemplateKey.String("/api/v1/original"),
 	}
 	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
@@ -117,7 +116,7 @@ func (c *Client) sendGetPetById(ctx context.Context, params GetPetByIdParams) (r
 	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
 
 	// Start a span for this request.
-	ctx, span := c.cfg.Tracer.Start(ctx, GetPetByIdOperation,
+	ctx, span := c.cfg.Tracer.Start(ctx, GetOriginalURLOperation,
 		trace.WithAttributes(otelAttrs...),
 		clientSpanKind,
 	)
@@ -134,32 +133,17 @@ func (c *Client) sendGetPetById(ctx context.Context, params GetPetByIdParams) (r
 
 	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
-	var pathParts [2]string
-	pathParts[0] = "/pet/"
-	{
-		// Encode "petId" parameter.
-		e := uri.NewPathEncoder(uri.PathEncoderConfig{
-			Param:   "petId",
-			Style:   uri.PathStyleSimple,
-			Explode: false,
-		})
-		if err := func() error {
-			return e.EncodeValue(conv.Int64ToString(params.PetId))
-		}(); err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		encoded, err := e.Result()
-		if err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		pathParts[1] = encoded
-	}
+	var pathParts [1]string
+	pathParts[0] = "/api/v1/original"
 	uri.AddPathParts(u, pathParts[:]...)
 
 	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeGetOriginalURLRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
 	}
 
 	stage = "SendRequest"
@@ -177,7 +161,7 @@ func (c *Client) sendGetPetById(ctx context.Context, params GetPetByIdParams) (r
 	}()
 
 	stage = "DecodeResponse"
-	result, err := decodeGetPetByIdResponse(resp)
+	result, err := decodeGetOriginalURLResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -269,7 +253,7 @@ func (c *Client) sendHealthCheck(ctx context.Context) (res HealthCheckRes, err e
 //
 // Shorten a URL.
 //
-// POST /shorten
+// POST /api/v1/shorten
 func (c *Client) ShortenURL(ctx context.Context, request *URL) (ShortenURLRes, error) {
 	res, err := c.sendShortenURL(ctx, request)
 	return res, err
@@ -279,7 +263,7 @@ func (c *Client) sendShortenURL(ctx context.Context, request *URL) (res ShortenU
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("shortenURL"),
 		semconv.HTTPRequestMethodKey.String("POST"),
-		semconv.URLTemplateKey.String("/shorten"),
+		semconv.URLTemplateKey.String("/api/v1/shorten"),
 	}
 	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
@@ -313,7 +297,7 @@ func (c *Client) sendShortenURL(ctx context.Context, request *URL) (res ShortenU
 	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string
-	pathParts[0] = "/shorten"
+	pathParts[0] = "/api/v1/shorten"
 	uri.AddPathParts(u, pathParts[:]...)
 
 	stage = "EncodeRequest"

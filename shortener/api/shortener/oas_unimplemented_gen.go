@@ -13,12 +13,12 @@ type UnimplementedHandler struct{}
 
 var _ Handler = UnimplementedHandler{}
 
-// GetPetById implements getPetById operation.
+// GetOriginalURL implements getOriginalURL operation.
 //
-// Returns a single pet.
+// Returns the orignal URL.
 //
-// GET /pet/{petId}
-func (UnimplementedHandler) GetPetById(ctx context.Context, params GetPetByIdParams) (r GetPetByIdRes, _ error) {
+// GET /api/v1/original
+func (UnimplementedHandler) GetOriginalURL(ctx context.Context, req *URL) (r *URL, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -35,7 +35,7 @@ func (UnimplementedHandler) HealthCheck(ctx context.Context) (r HealthCheckRes, 
 //
 // Shorten a URL.
 //
-// POST /shorten
+// POST /api/v1/shorten
 func (UnimplementedHandler) ShortenURL(ctx context.Context, req *URL) (r ShortenURLRes, _ error) {
 	return r, ht.ErrNotImplemented
 }

@@ -13,11 +13,9 @@ import (
 )
 
 type ApiService struct {
-	Pets map[int64]Pet
 	DbURL string
 	RedisURL string
 	ShortenService *service.ShortenService
-	id   int64
 	mux  sync.Mutex
 }
 
@@ -45,51 +43,17 @@ func (s *ApiService) HealthCheck(ctx context.Context) (HealthCheckRes, error) {
 }
 
 func (s *ApiService) ShortenURL(ctx context.Context, url *URL) (ShortenURLRes, error) {
+	s.mux.Lock()
+	defer s.mux.Unlock()
 	shortened, err := s.ShortenService.Shorten(url.GetName())
 	shortURL := URL{}
 	shortURL.SetName(shortened)
 	return &shortURL, err
 }
 
-func (p *ApiService) AddPet(ctx context.Context, req *Pet) (*Pet, error) {
-	p.mux.Lock()
-	defer p.mux.Unlock()
-
-	p.Pets[p.id] = *req
-	p.id++
-	return req, nil
-}
-
-func (p *ApiService) DeletePet(ctx context.Context, params DeletePetParams) error {
-	p.mux.Lock()
-	defer p.mux.Unlock()
-
-	delete(p.Pets, params.PetId)
-	return nil
-}
-
-func (p *ApiService) GetPetById(ctx context.Context, params GetPetByIdParams) (GetPetByIdRes, error) {
-	p.mux.Lock()
-	defer p.mux.Unlock()
-
-	pet, ok := p.Pets[params.PetId]
-	if !ok {
-		// Return Not Found.
-		return &GetPetByIdNotFound{}, nil
-	}
-	return &pet, nil
-}
-
-func (p *ApiService) UpdatePet(ctx context.Context, params UpdatePetParams) error {
-	p.mux.Lock()
-	defer p.mux.Unlock()
-
-	pet := p.Pets[params.PetId]
-	pet.Status = params.Status
-	if val, ok := params.Name.Get(); ok {
-		pet.Name = val
-	}
-	p.Pets[params.PetId] = pet
-
-	return nil
+func (s *ApiService) GetOriginalURL(ctx context.Context, url *URL) (*URL, error) {
+	original, err := s.ShortenService.GetOriginalURL(url.GetName())
+	originalURL := URL{}
+	originalURL.SetName(original)
+	return &originalURL, err
 }
