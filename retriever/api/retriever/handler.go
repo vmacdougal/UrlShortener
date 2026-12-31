@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log/slog"
 
 	"github.com/redis/go-redis/v9"
 
@@ -11,14 +12,17 @@ import (
 )
 
 type ApiService struct {
+	Log            *slog.Logger
 	DbURL          string
 	RedisURL       string
 	RetrieveService *service.RetrieveService
 }
 
 func (s *ApiService) HealthCheck(ctx context.Context) (HealthCheckRes, error) {
+	s.Log.Info("retriever health check " + s.DbURL)
 	db, err := sql.Open("postgres", s.DbURL)
 	if err != nil {
+		s.Log.Error(err.Error())
 		return &HealthCheckInternalServerError{}, errors.New("Could not connect to the database")
 	}
 	err = db.PingContext(ctx)

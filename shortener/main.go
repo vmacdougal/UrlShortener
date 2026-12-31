@@ -19,7 +19,6 @@ import (
 )
 
 var (
-	base62       []string     //array of base62 characters
 	datacenterID int          // datacenter id
 	machineID    int          // machine id within the data center
 	currentTime  time.Time    // the current time. Notice whether it changed to know whether to bump the sequence number
@@ -46,6 +45,7 @@ func main() {
 		return
 	}
 	service := &api.ApiService{
+		Log: log,
 		DbURL: dbURL,
 		RedisURL: redisURL,
 		ShortenService: shortenService,

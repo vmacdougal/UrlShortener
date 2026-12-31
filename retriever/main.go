@@ -1,11 +1,13 @@
 package main
 
 import (
+	_ "database/sql"
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
 	"time"
 
+    _ "github.com/golang-migrate/migrate/v4/database/postgres"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 	_ "github.com/jackc/pgx/v5"
 
@@ -39,6 +41,7 @@ func main() {
 		return
 	}
 	service := &api.ApiService{
+		Log: log,
 		DbURL: dbURL,
 		RedisURL: redisURL,
 		RetrieveService: retrieveService,
