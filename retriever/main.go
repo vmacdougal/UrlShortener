@@ -51,7 +51,7 @@ func main() {
 	if err != nil {
 		log.Error(err.Error())
 	}
-	if err := http.ListenAndServe(":8081", srv); err != nil {
+	if err := http.ListenAndServe(":8080", srv); err != nil {
 		log.Error(err.Error())
 	}
 }

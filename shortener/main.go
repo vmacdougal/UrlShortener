@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
@@ -32,7 +33,10 @@ func main() {
 	log = slog.Default()
 	dbURL = "postgres://postgres:postgres@urlshortener-db-1:5432/urlshortener?sslmode=disable"
 	redisURL = "redis:6379"
-	initDB()
+	err := initDB()
+	if err != nil {
+		log.Error("Failed to initialize the database: " + err.Error())
+	}
 	datacenterID = rand.IntN(32)
 	machineID = rand.IntN(32)
 	sequenceNum = 0
@@ -63,21 +67,26 @@ func main() {
 func initDB() error {
 	db, err := sql.Open("postgres", dbURL)
 	if err != nil {
-		return errors.New("Could not connect to the database")
+		return fmt.Errorf("Could not connect to the database: %w", err)
 	}
 	driver, err := postgres.WithInstance(db, &postgres.Config{})
 	if err != nil {
-		return errors.New("Could not create the driver")
+		log.Error(err.Error())
+		return fmt.Errorf("Could not create the postgres driver: %w", err)
 	}
 	currDir, err := os.Getwd()
 	if err != nil {
-		return errors.New("Could not find the current directory")
+		return errors.New("Could not find the current directory to set up the database")
 	}
 	m, err := migrate.NewWithDatabaseInstance(
 		"file://"+currDir+"/db/migrate", "postgres", driver)
 	if err != nil {
-		return errors.New("Could not open the migration path")
+		return fmt.Errorf("Could not open the migration path: %w", err)
 	}
-	m.Up()
+	err = m.Up()
+	if err != nil && err.Error() != "no change" {
+		return fmt.Errorf("Could not migrate the database: %w", err)
+	}
+	log.Info("Successfully migrated the database")
 	return nil
 }
