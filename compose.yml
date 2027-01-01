@@ -67,6 +67,22 @@ services:
     ports:
       - 8083:8080
  
+  haproxy:
+    image: haproxy
+    ports:
+      - "9081:8081"
+      - "9082:8082"
+    depends_on:
+      - retriever
+      - shortener
+    configs:
+      - source: haproxy
+        target: /usr/local/etc/haproxy/haproxy.cfg
+        mode: 640
 volumes:
   redis_data:
   pgdata:
+
+configs:
+  haproxy:
+    file: ./haproxy.cfg
